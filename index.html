@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>虚妄</title>
+<style>
+  :root{
+    --bg:#07060b;
+    --accent:#7fbfff;
+    --muted:#bfcfe6;
+    --danger:#ff5a7a;
+    --glass: rgba(255,255,255,0.03);
+    --card-radius:16px;
+  }
+  html,body{height:100%;margin:0;font-family: "Noto Sans JP", system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "メイリオ", sans-serif;background: radial-gradient(ellipse at 30% 10%, rgba(80,120,160,0.06), transparent 10%), var(--bg); color:var(--muted); -webkit-font-smoothing:antialiased;}
+  /* scary grain */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px);background-size:3px 3px;opacity:0.8;mix-blend-mode:overlay;
+  }
+
+  .wrap{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+
+  .card{
+    width:100%;max-width:720px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:var(--card-radius);padding:28px;box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);backdrop-filter: blur(4px);
+    position:relative;overflow:hidden;border:1px solid rgba(127,191,255,0.05);
+  }
+
+  h1{margin:0 0 8px 0;font-size:1.6rem;color:var(--accent);letter-spacing:1px;}
+  p.lead{margin:0 0 18px 0;color: #cfe8ff;opacity:0.9}
+
+  .question{
+    display:flex;gap:12px;align-items:center;
+    flex-wrap:wrap;
+  }
+
+  input[type="text"]{
+    flex:1;min-width:160px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.05);
+    background:var(--glass);color:var(--muted);outline:none;font-size:1rem;
+    box-shadow: inset 0 -6px 20px rgba(0,0,0,0.25);
+  }
+
+  button{
+    padding:12px 16px;border-radius:12px;border:0;background:linear-gradient(180deg,var(--accent),#3b8fe0);color:#031025;font-weight:700;cursor:pointer;font-size:0.98rem;
+    box-shadow: 0 6px 20px rgba(63,123,180,0.18);
+  }
+  button:active{transform:translateY(1px)}
+
+  .hint{margin-top:12px;font-size:0.9rem;color:#9fb5d6;opacity:0.95}
+
+  .msg{margin-top:16px;padding:12px;border-radius:10px;font-weight:600;display:none;}
+  .msg.ok{background:linear-gradient(90deg, rgba(127,191,255,0.07), rgba(127,191,255,0.03));color:var(--accent);display:block}
+  .msg.ng{background:linear-gradient(90deg, rgba(255,90,122,0.06), rgba(255,90,122,0.02));color:var(--danger);display:block}
+
+  /* horror accent - flicker overlay */
+  .glitch{
+    position:absolute;inset:-30% -20% auto auto;width:200%;height:200%;pointer-events:none;mix-blend-mode:overlay;background:
+    linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));
+    opacity:0.6;transform:skewY(-6deg);
+    animation: drift 8s linear infinite;
+  }
+  @keyframes drift{0%{transform:translateY(0) skewY(-6deg)}50%{transform:translateY(8px) skewY(-6deg)}100%{transform:translateY(0) skewY(-6deg)}}
+
+  /* responsive tweaks */
+  @media (max-width:520px){
+    .card{padding:18px}
+    h1{font-size:1.3rem}
+    button{width:100%}
+    .question{flex-direction:column;align-items:stretch}
+  }
+
+  /* subtle glitch on title */
+  .title-glitch{
+    position:relative;display:inline-block;
+  }
+  .title-glitch::after, .title-glitch::before{
+    content:attr(data-text);position:absolute;left:0;top:0;clip-path:rect(0,9999px,0,0);opacity:0.6;
+  }
+  .title-glitch::before{color:#bfe3ff;transform:translate(2px,-2px);animation:tg 2.5s infinite}
+  .title-glitch::after{color:#ffc0cb;transform:translate(-2px,2px);animation:tg2 3s infinite}
+  @keyframes tg{0%,100%{clip-path:inset(0 100% 0 0)}10%{clip-path:inset(0 0 60% 0)}50%{clip-path:inset(20% 0 60% 0)}}
+  @keyframes tg2{0%,100%{clip-path:inset(0 100% 0 0)}20%{clip-path:inset(0 0 40% 0)}60%{clip-path:inset(40% 0 20% 0)}}
+
+  /* footer small */
+  .small{font-size:0.8rem;opacity:0.7;margin-top:14px}
+  a.ghost{color:#9fb5d6;text-decoration:underline dotted}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="card" role="main" aria-labelledby="q-title">
+    <div class="glitch" aria-hidden="true"></div>
+
+    <h1 id="q-title"><span class="title-glitch" data-text="問題 — パフェは何味？">問題 — パフェは何味？</span></h1>
+    <p class="lead">正しい答えを入力しよう</p>
+
+    <form id="qForm" class="question" autocomplete="off" novalidate>
+      <label for="answer" class="sr-only" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">パフェの味</label>
+      <input id="answer" name="answer" type="text" placeholder="ここに答えを入力..." aria-label="答えを入力" />
+      <button type="submit" id="submitBtn" aria-label="回答を送信">確かめる</button>
+    </form>
+
+    <div id="message" class="msg" role="status" aria-live="polite"></div>
+    <p class="hint"></p>
+
+    <p class="small"></p>
+  </main>
+</div>
+
+<script>
+/* --- 設定 --- */
+const redirectUrl = "https://youtu.be/PdtJT64AQVs";
+
+
+function normalizeAnswer(s){
+  if(!s) return "";
+    s = s.normalize('NFKC').trim();
+    s = s.replace(/\u3000/g, " ").trim();
+    s = s.replace(/\s+/g, " ");
+    s = s.toLowerCase();
+  return s;
+}
+
+
+const allowedSet = new Set([
+  "いちご",
+  "いちご味",
+  "イチゴ",
+  "イチゴ味"
+]);
+
+function isCorrect(userInput){
+  const n = normalizeAnswer(userInput);
+  if(!n) return false;
+  return allowedSet.has(n);
+}
+
+/* --- UI処理 --- */
+const form = document.getElementById('qForm');
+const input = document.getElementById('answer');
+const message = document.getElementById('message');
+
+form.addEventListener('submit', e=>{
+  e.preventDefault();
+  const val = input.value;
+  if(isCorrect(val)){
+    message.className = 'msg ok';
+    message.textContent = '……正解。扉が開く。';
+    // 少し演出を入れてから遷移（ユーザー体験向上のため短い遅延）
+    setTimeout(()=> {
+      // 遷移前に軽い視差フラッシュを出す（スクリーンフレア）
+      document.body.style.transition = 'background 0.3s';
+      document.body.style.background = '#000';
+      // 実際の遷移
+      window.location.href = redirectUrl;
+    }, 650);
+  } else {
+    message.className = 'msg ng';
+    const denies = [
+      '違う。そうではない。',
+      'そうではない。次を探せ。',
+      'それは正解ではない。気を付けろ。',
+      'よく考えろ。'
+    ];
+    message.textContent = denies[Math.floor(Math.random()*denies.length)];
+    input.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:300,iterations:1});
+    input.focus();
+  }
+});
+
+
+window.addEventListener('load', ()=>{ setTimeout(()=>{}, 400); });
+</script>
+</body>
+</html>
